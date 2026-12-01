@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+.git
+.env
+.env.*
+.aws
+.codex
+.agents
+.vscode
+requests
+test
+*.tsbuildinfo
+*.log
+docker-compose.yml
+README.md

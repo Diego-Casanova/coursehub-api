@@ -7,8 +7,8 @@ de la API.
 ## Requisitos
 
 - Node.js 20 o superior.
-- PostgreSQL 14 o superior, o Docker Desktop para ejecutar
-  `docker compose up -d`.
+- PostgreSQL 14 o superior, o Docker Desktop para ejecutar la base y la API
+  con `docker compose up --build -d`.
 - Una base de datos PostgreSQL accesible desde la API.
 
 ## Configuración
@@ -53,6 +53,73 @@ cada operación en el servidor.
 para desarrollo local. En producción, aplica manualmente los scripts SQL de
 `requests/migrations`; el proyecto no tiene un ejecutor automático de
 migraciones.
+
+## Docker
+
+El `Dockerfile` construye la aplicación en una etapa Node 22 y crea una etapa
+final `node:22-slim` con dependencias de producción, `dist/` y el usuario sin
+privilegios `node`. `.dockerignore` excluye dependencias locales, artefactos,
+archivos de entorno y credenciales del contexto de construcción.
+
+Si `.env` todavía no existe, créalo a partir del ejemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configura en `.env` valores locales propios. `JWT_SECRET` debe tener al menos
+32 caracteres; configura también las credenciales de PostgreSQL. `.env` está
+ignorado por Git y Docker: Compose lo entrega al contenedor al iniciarlo, pero
+no lo copia dentro de la imagen.
+
+Construye y levanta PostgreSQL junto con la API:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api
+```
+
+Compose conecta la API con PostgreSQL por el nombre interno `postgres` y el
+puerto `5432`. Publica la API en `http://localhost:3001` por defecto; cambia
+`API_PORT` en `.env` si ese puerto está ocupado. Comprueba la ruta pública:
+
+```powershell
+Invoke-RestMethod http://localhost:3001/v1
+```
+
+Debe responder `coursehub-api está en linea`. En el modo local predeterminado
+(`NODE_ENV` de `.env.example` es `development`), Swagger UI está en
+`http://localhost:3001/docs` y TypeORM sincroniza el esquema local. Para
+detener los contenedores sin borrar los datos de PostgreSQL, ejecuta
+`docker compose down`.
+
+El servicio `api` no monta carpetas del host: el código se ejecuta desde la
+imagen. Solo recibe la configuración desde `.env` al iniciar; los datos de
+PostgreSQL permanecen en el volumen `postgres_data`.
+
+Variables que recibe la API:
+
+| Variable | Uso |
+|---|---|
+| `NODE_ENV` | `development` para práctica local; `production` desactiva `synchronize` y Swagger. |
+| `PORT` | Puerto dentro del contenedor; Compose usa `3000`. |
+| `DB_HOST`, `DB_PORT` | Compose los define como `postgres` y `5432`. |
+| `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Credenciales y nombre de la base, provenientes de `.env`. |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Firma y vigencia de tokens; el secreto nunca va en el Dockerfile. |
+| `CORS_ORIGINS` | Orígenes del frontend separados por comas. |
+| `API_PORT` | Puerto publicado en el host; predeterminado `3001`. |
+
+No hay una variable `PUBLIC_URL` en la aplicación actual. La URL pública se
+forma con el host y puerto publicados más la ruta versionada, por ejemplo
+`http://localhost:3001/v1/courses`.
+
+Para producción, establece `NODE_ENV=production`, aplica antes las migraciones
+SQL descritas arriba y suministra los secretos desde un gestor de secretos o
+una configuración de ejecución protegida. La etiqueta mayor `node:22` facilita
+actualizaciones de parche; antes de publicar, revisa las imágenes base y
+dependencias bloqueadas en `package-lock.json`, y considera fijar las imágenes
+por digest para hacer reproducible cada despliegue.
 
 ## Validación y errores
 
