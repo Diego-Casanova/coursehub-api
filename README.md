@@ -73,31 +73,74 @@ Ambos omiten encabezados, cuerpos, contraseñas y tokens. El filtro global
 403 conservan un evento de auditoría con el id y rol del actor cuando están
 disponibles.
 
+## Documentación OpenAPI
+
+Todas las rutas HTTP de la API usan versionado URI y comienzan con `/v1/`;
+el versionado se activa antes de generar el documento OpenAPI, por lo que las
+rutas de Swagger coinciden con las rutas servidas. La interfaz Swagger sigue
+montada en `/docs` y su documento JSON en `/docs-json`.
+
+En un entorno distinto de `production`, Swagger UI está disponible en
+`http://localhost:3000/docs` y el documento OpenAPI JSON en
+`http://localhost:3000/docs-json` (usa el puerto configurado en `PORT`). La
+interfaz no se publica en producción. Los endpoints protegidos de cursos
+indican el esquema Bearer JWT; en Swagger UI usa **Authorize** e introduce el
+token obtenido en `/v1/auth/login`.
+
+La sección **courses** documenta el DTO de creación y actualización, los
+parámetros de paginación y orden, los modelos de respuesta y los errores HTTP
+esperados. Por ejemplo, luego de obtener un token de `teacher` o `admin`, crea
+un curso con:
+
+```http
+POST /v1/courses
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{"title":"Introducción a NestJS","level":"beginner"}
+```
+
+La respuesta esperada es `201` con `id`, `title`, `level` y
+`createdByUserId`. El nivel debe ser `beginner`, `intermediate` o `advanced`;
+un cuerpo inválido o con propiedades extra produce `400`. Rutas privadas
+pueden responder `401` si falta un JWT válido y `403` si el rol o la propiedad
+del curso no permite la operación. Un ID inexistente responde `404`. Los
+errores `500` se describen con mensaje genérico, sin detalles internos.
+
+Para repetir registro, login, lectura y una escritura denegada por autorización,
+importa [`requests/coursehub-v1-auth.postman_collection.json`](./requests/coursehub-v1-auth.postman_collection.json).
+Configura `testPassword` en las variables de la colección desde Postman; el
+correo de prueba se genera automáticamente y el token se guarda en una variable
+secreta. La colección espera `200` al leer, `403` al crear un curso como
+`student` y `401` al repetir la escritura sin token. Para la colección de
+paginación, configura `accessToken` con un JWT `admin` en las variables de
+Postman.
+
 ## Endpoints
 
 | Método | Ruta | Descripción | Respuestas |
 |---|---|---|---|
-| `POST` | `/students` | Crea un estudiante (solo admin) | 201, 400, 401, 403, 409 |
-| `GET` | `/students` | Lista estudiantes; admite filtros | 200 |
-| `GET` | `/students/:id` | Obtiene un estudiante | 200, 404 |
-| `PATCH` | `/students/:id` | Actualiza un estudiante (solo admin) | 200, 400, 401, 403, 404, 409 |
-| `PATCH` | `/students/:id/status` | Cambia `isActive` (solo admin) | 200, 400, 401, 403, 404 |
-| `POST` | `/courses` | Crea curso (teacher/admin; Bearer JWT) | 201, 400, 401, 403 |
-| `PATCH` | `/courses/:id` | Actualiza curso propio (teacher) o cualquiera (admin) | 200, 400, 401, 403, 404 |
-| `DELETE` | `/courses/:id` | Elimina un curso (solo admin) | 200, 401, 403, 404 |
-| `GET` | `/courses` | Lista cursos paginados; query `level`, `page`, `limit`, `sortBy` (`id`, `title`, `level`) y `order` (`ASC`, `DESC`) | 200, 400 |
-| `GET` | `/courses/:id` | Obtiene un curso | 200, 400, 404 |
-| `POST` | `/enrollments` | Crea matrícula (solo admin) | 201, 400, 401, 403, 404, 409 |
-| `POST` | `/auth/register` | Registra una cuenta con correo normalizado y contraseña almacenada como hash | 201, 400, 409 |
-| `POST` | `/auth/login` | Valida credenciales y devuelve `accessToken` y datos seguros del usuario | 200, 400, 401, 429 |
-| `GET` | `/auth/me` | Devuelve la identidad autenticada y su rol (requiere Bearer JWT) | 200, 401 |
-| `GET` | `/admin/users` | Lista cuentas (solo admin) | 200, 401, 403 |
-| `PATCH` | `/admin/users/:id/role` | Cambia rol de cuenta (solo admin) | 200, 400, 401, 403, 404, 409 |
-| `GET` | `/enrollments` | Lista matrículas paginadas; combina `search`, `studentId`, `courseId`, `activeOnly`, `page` y `limit` | 200, 400 |
-| `GET` | `/enrollments/:id` | Obtiene una matrícula con estudiante y curso | 200, 400, 404 |
-| `GET` | `/students/:studentId/enrollments` | Lista matrículas del estudiante | 200, 400, 404 |
-| `GET` | `/courses/:courseId/enrollments` | Lista matrículas del curso | 200, 400, 404 |
-| `DELETE` | `/enrollments/:id` | Cancela matrícula (solo admin) | 200, 400, 401, 403, 404 |
+| `POST` | `/v1/students` | Crea un estudiante (solo admin) | 201, 400, 401, 403, 409 |
+| `GET` | `/v1/students` | Lista estudiantes; admite filtros | 200 |
+| `GET` | `/v1/students/:id` | Obtiene un estudiante | 200, 404 |
+| `PATCH` | `/v1/students/:id` | Actualiza un estudiante (solo admin) | 200, 400, 401, 403, 404, 409 |
+| `PATCH` | `/v1/students/:id/status` | Cambia `isActive` (solo admin) | 200, 400, 401, 403, 404 |
+| `POST` | `/v1/courses` | Crea curso (teacher/admin; Bearer JWT) | 201, 400, 401, 403 |
+| `PATCH` | `/v1/courses/:id` | Actualiza curso propio (teacher) o cualquiera (admin) | 200, 400, 401, 403, 404 |
+| `DELETE` | `/v1/courses/:id` | Elimina un curso (solo admin) | 200, 401, 403, 404 |
+| `GET` | `/v1/courses` | Lista cursos paginados; query `level`, `page`, `limit`, `sortBy` (`id`, `title`, `level`) y `order` (`ASC`, `DESC`) | 200, 400 |
+| `GET` | `/v1/courses/:id` | Obtiene un curso | 200, 400, 404 |
+| `POST` | `/v1/enrollments` | Crea matrícula (solo admin) | 201, 400, 401, 403, 404, 409 |
+| `POST` | `/v1/auth/register` | Registra una cuenta con correo normalizado y contraseña almacenada como hash | 201, 400, 409 |
+| `POST` | `/v1/auth/login` | Valida credenciales y devuelve `accessToken` y datos seguros del usuario | 200, 400, 401, 429 |
+| `GET` | `/v1/auth/me` | Devuelve la identidad autenticada y su rol (requiere Bearer JWT) | 200, 401 |
+| `GET` | `/v1/admin/users` | Lista cuentas (solo admin) | 200, 401, 403 |
+| `PATCH` | `/v1/admin/users/:id/role` | Cambia rol de cuenta (solo admin) | 200, 400, 401, 403, 404, 409 |
+| `GET` | `/v1/enrollments` | Lista matrículas paginadas; combina `search`, `studentId`, `courseId`, `activeOnly`, `page` y `limit` | 200, 400 |
+| `GET` | `/v1/enrollments/:id` | Obtiene una matrícula con estudiante y curso | 200, 400, 404 |
+| `GET` | `/v1/students/:studentId/enrollments` | Lista matrículas del estudiante | 200, 400, 404 |
+| `GET` | `/v1/courses/:courseId/enrollments` | Lista matrículas del curso | 200, 400, 404 |
+| `DELETE` | `/v1/enrollments/:id` | Cancela matrícula (solo admin) | 200, 400, 401, 403, 404 |
 
 Las respuestas de matrículas incluyen información no sensible del estudiante
 (`id`, `name`, `email`, `age`, `career`, `semester`, `isActive`) y del curso
@@ -148,7 +191,7 @@ WHERE email = lower(trim('admin@example.com'));
 ```
 
 El primer administrador puede asignar `teacher`, `student` o `admin` desde
-`PATCH /admin/users/:id/role`. No se permite quitar el rol al último admin. El
+`PATCH /v1/admin/users/:id/role`. No se permite quitar el rol al último admin. El
 login limita a cinco intentos por dirección IP cada minuto; el contador es en
 memoria por proceso y responde 429 al exceder el límite.
 
@@ -156,7 +199,7 @@ Para probar la autorización de cursos, crea una cuenta teacher y una student
 con el endpoint de administración, inicia sesión con cada cuenta y conserva sus
 tokens solo localmente. Crea un curso con cada docente: el servidor asigna
 `createdByUserId` desde `request.user.id`; no envíes ese campo en el DTO. Luego
-usa `PATCH /courses/:id` con un DTO válido y verifica esta matriz:
+usa `PATCH /v1/courses/:id` con un DTO válido y verifica esta matriz:
 
 | Identidad | Actualizar curso propio | Actualizar curso ajeno | Borrar curso |
 |---|---:|---:|---:|
@@ -189,13 +232,13 @@ Todas las respuestas de listado usan este contrato:
 
 ## Ejemplos de consultas paginadas
 
-1. `GET /courses?page=1&limit=5&sortBy=title&order=ASC` lista la primera
+1. `GET /v1/courses?page=1&limit=5&sortBy=title&order=ASC` lista la primera
    página de cursos ordenada por título.
-2. `GET /courses?level=beginner&page=1&limit=10` filtra por nivel y devuelve
+2. `GET /v1/courses?level=beginner&page=1&limit=10` filtra por nivel y devuelve
    sus metadatos de paginación.
-3. `GET /enrollments?search=ana&page=1&limit=10` busca sin distinguir
+3. `GET /v1/enrollments?search=ana&page=1&limit=10` busca sin distinguir
    mayúsculas entre el nombre del estudiante y el título del curso.
-4. `GET /enrollments?search=ana&activeOnly=true&studentId=1&page=1&limit=5`
+4. `GET /v1/enrollments?search=ana&activeOnly=true&studentId=1&page=1&limit=5`
    combina búsqueda, estudiante, estado activo y paginación.
 
 ## Demostración
@@ -218,4 +261,22 @@ un test de Postman que las páginas 1 y 2 no repitan cursos.
 npm run build
 npm test
 npm run test:e2e
+```
+
+Las pruebas unitarias de cursos usan dependencias simuladas; no inician HTTP ni
+requieren PostgreSQL. El servicio cubre la actualización por el docente
+propietario, el curso inexistente, el rechazo de otro docente y la actualización
+por un administrador. El controlador verifica que delegue el id, DTO e
+identidad, y que propague un error del servicio. Para ejecutar solo estos casos:
+
+```bash
+npm test -- courses.service.spec.ts
+npm test -- courses.controller.spec.ts
+```
+
+Para ejecutar todas las pruebas unitarias, usa `npm test`. Para generar cobertura
+de todo el proyecto, usa `npm run test:cov`; para revisar solo los specs de cursos:
+
+```bash
+npm run test:cov -- src/courses/courses.controller.spec.ts src/courses/courses.service.spec.ts
 ```

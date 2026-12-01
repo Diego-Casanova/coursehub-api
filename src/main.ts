@@ -1,6 +1,7 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
 import { HttpErrorFilter } from './common/filters/http-error.filter';
@@ -8,6 +9,7 @@ import { TimingInterceptor } from './common/interceptors/timing.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bodyParser: false });
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
   const logger = new Logger('Bootstrap');
   const config = app.get(ConfigService);
   const allowedOrigins = config
@@ -30,6 +32,16 @@ async function bootstrap() {
       transform: true,
     }),
   );
+  if (config.get<string>('NODE_ENV', 'development') !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('CourseHub API')
+      .setDescription('API de cursos, estudiantes y matrículas')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, document);
+  }
   const configuredPort = Number(process.env.PORT ?? 3000);
   const ports =
     configuredPort === 3000 || configuredPort === 3001

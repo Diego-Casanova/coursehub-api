@@ -1,21 +1,28 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-export class CreateCourseDto{
-    @IsString()
-    @IsNotEmpty()
-    title: string;
+const courseLevels = ['beginner', 'intermediate', 'advanced'] as const;
 
-    @IsIn(['beginner', 'intermediate', 'advanced'])
-    level: string
+export class CreateCourseDto {
+  @ApiProperty({ example: 'Introducción a NestJS', description: 'Título del curso' })
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiProperty({ enum: courseLevels, example: 'beginner' })
+  @IsIn(courseLevels)
+  level: string;
 }
 
 export class UpdateCourseDto {
+  @ApiPropertyOptional({ example: 'NestJS avanzado' })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   title?: string;
 
+  @ApiPropertyOptional({ enum: courseLevels, example: 'advanced' })
   @IsOptional()
-  @IsIn(['beginner', 'intermediate', 'advanced'])
+  @IsIn(courseLevels)
   level?: string;
 }

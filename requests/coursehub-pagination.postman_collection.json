@@ -1,9 +1,15 @@
 {
   "info": {
     "_postman_id": "1dbf512f-5f91-4a0a-9d6d-2b7b29ec7e10",
-    "name": "CourseHub - Paginacion y busquedas",
-    "description": "Coleccion reproducible para una base de datos vacia. Ejecutar las solicitudes en orden.",
+    "name": "CourseHub v1 - Paginacion y busquedas",
+    "description": "Coleccion reproducible para una base de datos local. Defina accessToken con un JWT admin en las variables de Postman; las escrituras de estudiantes y matrículas requieren admin.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
   },
   "variable": [
     {
@@ -17,6 +23,11 @@
     {
       "key": "enrollmentCourseId",
       "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "secret"
     }
   ],
   "item": [
@@ -31,7 +42,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Algoritmos 01\",\"level\":\"beginner\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -42,7 +53,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Algoritmos 02\",\"level\":\"beginner\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -53,7 +64,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Algoritmos 03\",\"level\":\"beginner\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -64,7 +75,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Bases de Datos 04\",\"level\":\"intermediate\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -75,7 +86,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Bases de Datos 05\",\"level\":\"intermediate\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -86,7 +97,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Bases de Datos 06\",\"level\":\"intermediate\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -97,7 +108,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Arquitectura 07\",\"level\":\"advanced\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -108,7 +119,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Arquitectura 08\",\"level\":\"advanced\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -119,7 +130,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Arquitectura 09\",\"level\":\"advanced\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -130,7 +141,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Programacion 10\",\"level\":\"beginner\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -141,7 +152,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Programacion 11\",\"level\":\"intermediate\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         },
         {
@@ -152,7 +163,7 @@
               { "key": "Content-Type", "value": "application/json" }
             ],
             "body": { "mode": "raw", "raw": "{\"title\":\"Programacion 12\",\"level\":\"advanced\"}" },
-            "url": "{{baseUrl}}/courses"
+            "url": "{{baseUrl}}/v1/courses"
           }
         }
       ]
@@ -183,7 +194,7 @@
               "mode": "raw",
               "raw": "{\"name\":\"Ana Torres\",\"email\":\"ana.torres.pagination@example.com\",\"age\":21,\"career\":\"Ingenieria de Software\",\"semester\":7,\"isActive\":true}"
             },
-            "url": "{{baseUrl}}/students"
+            "url": "{{baseUrl}}/v1/students"
           }
         },
         {
@@ -209,7 +220,7 @@
               "mode": "raw",
               "raw": "{\"studentId\":{{activeStudentId}},\"courseId\":4}"
             },
-            "url": "{{baseUrl}}/enrollments"
+            "url": "{{baseUrl}}/v1/enrollments"
           }
         }
       ]
@@ -234,7 +245,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/courses?page=1&limit=5&sortBy=title&order=ASC"
+            "url": "{{baseUrl}}/v1/courses?page=1&limit=5&sortBy=title&order=ASC"
           }
         },
         {
@@ -257,7 +268,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/courses?page=2&limit=5&sortBy=title&order=ASC"
+            "url": "{{baseUrl}}/v1/courses?page=2&limit=5&sortBy=title&order=ASC"
           }
         }
       ]
@@ -266,35 +277,35 @@
       "name": "3. Filtrar cursos por nivel",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/courses?level=beginner&page=1&limit=5&sortBy=id&order=ASC"
+        "url": "{{baseUrl}}/v1/courses?level=beginner&page=1&limit=5&sortBy=id&order=ASC"
       }
     },
     {
       "name": "4. Buscar matriculas por estudiante o curso",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/enrollments?search=ANA&page=1&limit=10"
+        "url": "{{baseUrl}}/v1/enrollments?search=ANA&page=1&limit=10"
       }
     },
     {
       "name": "5. Search + activeOnly + paginacion",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/enrollments?search=ana&studentId={{activeStudentId}}&activeOnly=true&page=1&limit=5"
+        "url": "{{baseUrl}}/v1/enrollments?search=ana&studentId={{activeStudentId}}&activeOnly=true&page=1&limit=5"
       }
     },
     {
       "name": "6. Peticion invalida - debe responder 400",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/courses?page=0&limit=100&sortBy=password&order=DROP"
+        "url": "{{baseUrl}}/v1/courses?page=0&limit=100&sortBy=password&order=DROP"
       }
     },
     {
       "name": "7. Busqueda sin resultados - debe responder 200 con items vacio",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/enrollments?search=valor-inexistente-999&page=1&limit=10"
+        "url": "{{baseUrl}}/v1/enrollments?search=valor-inexistente-999&page=1&limit=10"
       }
     }
   ]

@@ -1,12 +1,14 @@
 @baseUrl = http://localhost:3000
+@accessToken = {{$dotenv ACCESS_TOKEN}}
 @studentId = 1
 @courseId = 1
 @enrollmentId = 1
 
 ### 1. Crear curso y estudiante activo
 # Ejecutar primero estas dos solicitudes y ajustar los ids si la base ya contiene datos.
-POST {{baseUrl}}/courses
+POST {{baseUrl}}/v1/courses
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "title": "Bases de Datos",
@@ -14,8 +16,9 @@ Content-Type: application/json
 }
 
 ###
-POST {{baseUrl}}/students
+POST {{baseUrl}}/v1/students
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "name": "Ana Torres",
@@ -27,8 +30,9 @@ Content-Type: application/json
 }
 
 ### 2. Crear matrícula válida
-POST {{baseUrl}}/enrollments
+POST {{baseUrl}}/v1/enrollments
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "studentId": {{studentId}},
@@ -36,11 +40,12 @@ Content-Type: application/json
 }
 
 ### 3. Reiniciar la API y consultar la misma matrícula
-GET {{baseUrl}}/enrollments?studentId={{studentId}}&courseId={{courseId}}
+GET {{baseUrl}}/v1/enrollments?studentId={{studentId}}&courseId={{courseId}}
 
 ### 4. Matrícula duplicada (409)
-POST {{baseUrl}}/enrollments
+POST {{baseUrl}}/v1/enrollments
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "studentId": {{studentId}},
@@ -49,16 +54,18 @@ Content-Type: application/json
 
 ### 5. Matricular un estudiante inactivo (400)
 # Cambiar el id al de un estudiante existente y desactivarlo antes de ejecutar.
-PATCH {{baseUrl}}/students/{{studentId}}/status
+PATCH {{baseUrl}}/v1/students/{{studentId}}/status
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "isActive": false
 }
 
 ###
-POST {{baseUrl}}/enrollments
+POST {{baseUrl}}/v1/enrollments
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "studentId": {{studentId}},
@@ -66,14 +73,14 @@ Content-Type: application/json
 }
 
 ### 6. Filtrar matrículas por estudiante o curso
-GET {{baseUrl}}/enrollments?studentId={{studentId}}
+GET {{baseUrl}}/v1/enrollments?studentId={{studentId}}
 
 ###
-GET {{baseUrl}}/enrollments?courseId={{courseId}}
+GET {{baseUrl}}/v1/enrollments?courseId={{courseId}}
 
 ### 7. Cancelar la matrícula y comprobar 404
-DELETE {{baseUrl}}/enrollments/{{enrollmentId}}
+DELETE {{baseUrl}}/v1/enrollments/{{enrollmentId}}
 
 ###
-GET {{baseUrl}}/enrollments/{{enrollmentId}}
+GET {{baseUrl}}/v1/enrollments/{{enrollmentId}}
 # La solicitud anterior debe responder 404 después de la cancelación.

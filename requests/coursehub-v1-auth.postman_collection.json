@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "b90d9db6-06c8-4b91-92e1-5bbde8af65a0",
+    "name": "CourseHub API v1 - Registro, lectura y autorización",
+    "description": "Flujo local repetible: registra una cuenta student, inicia sesión, lee cursos y comprueba que una escritura protegida responde 403 para ese rol y 401 sin token. Configure testPassword en Postman; no se guardan credenciales ni tokens reales en esta colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "testEmail", "value": "" },
+    { "key": "testPassword", "value": "", "type": "secret" },
+    { "key": "accessToken", "value": "", "type": "secret" }
+  ],
+  "item": [
+    {
+      "name": "1. Registro e inicio de sesión",
+      "item": [
+        {
+          "name": "Registrar student de prueba",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('testEmail')) {",
+                  "  const suffix = pm.variables.replaceIn('{{$guid}}');",
+                  "  pm.collectionVariables.set('testEmail', `coursehub.${suffix}@example.com`);",
+                  "}",
+                  "if (!pm.collectionVariables.get('testPassword')) {",
+                  "  throw new Error('Configure testPassword en las variables de la colección antes de ejecutar.');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registro responde 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('La respuesta no expone el hash', () => pm.expect(body).not.to.have.property('passwordHash'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/v1/auth/register"
+          }
+        },
+        {
+          "name": "Iniciar sesión y guardar token en variable secreta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login responde 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Incluye accessToken y rol student', () => { pm.expect(body.accessToken).to.be.a('string').and.not.empty; pm.expect(body.user.role).to.eql('student'); });",
+                  "pm.collectionVariables.set('accessToken', body.accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/v1/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Lectura protegida y escritura con errores esperados",
+      "item": [
+        {
+          "name": "Consultar identidad autenticada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /auth/me responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('La identidad corresponde al student registrado', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('testEmail')));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/v1/auth/me" }
+        },
+        {
+          "name": "Leer cursos (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /courses responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve items y meta', () => pm.expect(pm.response.json()).to.have.all.keys('items', 'meta'));"
+                ]
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/v1/courses?page=1&limit=10" }
+        },
+        {
+          "name": "Intentar crear curso como student (403 esperado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El cliente recibe 403', () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test('El error documenta ruta y estado sin detalles internos', () => { pm.expect(body.statusCode).to.eql(403); pm.expect(body.path).to.eql('/v1/courses'); pm.expect(body.message).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Curso de prueba v1\",\n  \"level\": \"beginner\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/v1/courses"
+          }
+        },
+        {
+          "name": "Intentar crear curso sin token (401 esperado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El cliente recibe 401', () => pm.response.to.have.status(401));",
+                  "pm.test('El error usa el formato HTTP de la API', () => { const body = pm.response.json(); pm.expect(body.statusCode).to.eql(401); pm.expect(body.path).to.eql('/v1/courses'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Curso sin token\",\n  \"level\": \"beginner\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/v1/courses"
+          }
+        }
+      ]
+    }
+  ]
+}
