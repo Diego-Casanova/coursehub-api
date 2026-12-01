@@ -7,13 +7,17 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Observable, finalize } from 'rxjs';
+import { GqlExecutionContext } from '@nestjs/graphql';
 
 @Injectable()
 export class TimingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(TimingInterceptor.name);
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request =
+      context.getType<string>() === 'graphql'
+        ? (GqlExecutionContext.create(context).getContext().req as Request)
+        : context.switchToHttp().getRequest<Request>();
     const startedAt = Date.now();
 
     return next.handle().pipe(

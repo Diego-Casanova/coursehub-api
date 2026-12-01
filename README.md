@@ -183,6 +183,75 @@ secreta. La colección espera `200` al leer, `403` al crear un curso como
 paginación, configura `accessToken` con un JWT `admin` en las variables de
 Postman.
 
+## Extensión GraphQL
+
+La API REST se conserva. Como extensión se expone `POST /graphql` con una
+consulta protegida para el recurso existente `Course`. En desarrollo, GraphiQL
+está disponible en `http://localhost:3000/graphql` (o el puerto configurado);
+en producción se deshabilita la interfaz interactiva. La consulta exige un
+JWT válido de cualquier rol y reutiliza `CoursesService.findOne`.
+
+Ejemplo de operación y variables:
+
+```graphql
+query Course($id: Int!) {
+  course(id: $id) {
+    id
+    title
+    level
+    createdByUserId
+  }
+}
+```
+
+```json
+{"id": 1}
+```
+
+Envía el token obtenido de `POST /v1/auth/login` en el encabezado
+`Authorization: Bearer <accessToken>`. Una sesión sin JWT recibe un error
+GraphQL de autorización; verifica la propiedad `errors` de la respuesta. Las
+pruebas unitarias de `CoursesResolver` verifican la protección JWT, la extracción
+del request GraphQL y la delegación al servicio.
+
+## Prueba de carga local
+
+La hipótesis registrada es que 20 solicitudes a cada ruta, con concurrencia 2,
+responderán sin errores y con p95 de latencia menor o igual a 500 ms. El script
+`requests/graphql-load-test.mjs` tiene esos límites fijos, aplica un timeout de
+5 segundos, ejecuta dos solicitudes de calentamiento sin contarlas y rechaza
+destinos que no sean loopback. Compara el mismo curso y
+los mismos campos en la ruta REST pública y en la consulta GraphQL con JWT; la
+medición incluye el costo adicional de autenticar GraphQL, por lo que no aísla
+el costo del protocolo.
+
+Para repetir la prueba, inicia una cuenta de prueba y usa su token sin guardarlo
+en el repositorio:
+
+```powershell
+$env:LOAD_TEST_BASE_URL = "http://localhost:3001"
+$env:LOAD_TEST_COURSE_ID = "1"
+$env:LOAD_TEST_TOKEN = Read-Host "JWT de la cuenta de prueba"
+node requests/graphql-load-test.mjs
+Remove-Item Env:LOAD_TEST_TOKEN
+```
+
+La ejecución registrada el 1 de diciembre de 2026 a las 14:20 (hora de
+Guayaquil) usó Docker Desktop, Node 22 en el contenedor, PostgreSQL local,
+`NODE_ENV=production`, `http://localhost:3002` y el curso 1. La carga se ejecutó
+por separado para cada ruta:
+
+| Ruta | Solicitudes | Concurrencia | Duración | p50 | p95 | Máxima | Respuestas | Errores |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| `GET /v1/courses/1` (REST pública) | 20 | 2 | 53.02 ms | 4.08 ms | 7.29 ms | 16.94 ms | 20 × 200 | 0 |
+| `POST /graphql` (`course(id: 1)`, JWT) | 20 | 2 | 60.06 ms | 5.46 ms | 8.07 ms | 8.37 ms | 20 × 200 | 0 |
+
+La hipótesis se cumplió en esta ejecución pequeña. Una primera ejecución
+encontró timeouts en GraphQL; se corrigió el interceptor de tiempo para leer el
+request desde el contexto GraphQL y se repitió la carga con calentamiento y 20
+respuestas `200` por ruta. Estos datos describen solo esta instancia y esta
+muestra; no certifican escalabilidad.
+
 ## Endpoints
 
 | Método | Ruta | Descripción | Respuestas |

@@ -12,6 +12,9 @@ import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { AdminModule } from './admin/admin.module';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import type { Request, Response } from 'express';
 
 @Module({
   imports: [
@@ -29,6 +32,13 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
         // TypeORM synchronize is intentionally limited to local development.
         synchronize: config.get<string>('NODE_ENV', 'development') !== 'production',
       }),
+    }),
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: true,
+      path: '/graphql',
+      graphiql: process.env.NODE_ENV !== 'production',
+      context: ({ req, res }: { req: Request; res: Response }) => ({ req, res }),
     }),
     CoursesModule,
     StudentModule,
